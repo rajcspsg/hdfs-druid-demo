@@ -1,0 +1,12 @@
+
+{"timestamp":"2026-01-10T10:30:00Z","user_id":"U100","country":"US","event":"purchase","amount":250}
+{"timestamp":"2026-01-10T11:30:00Z","user_id":"U101","country":"US","event":"click","amount":0}
+{"timestamp":"2026-01-10T12:30:00Z","user_id":"U102","country":"UK","event":"purchase","amount":150}
+{"timestamp":"2026-01-10T13:30:00Z","user_id":"U103","country":"IN","event":"purchase","amount":300}
+{"timestamp":"2026-01-10T14:30:00Z","user_id":"U104","country":"UK","event":"click","amount":0}
+{"timestamp":"2026-01-11T09:30:00Z","user_id":"U105","country":"US","event":"purchase","amount":450}
+{"timestamp":"2026-01-11T10:30:00Z","user_id":"U106","country":"IN","event":"click","amount":0}
+{"timestamp":"2026-01-11T11:30:00Z","user_id":"U107","country":"UK","event":"purchase","amount":200}
+{"timestamp":"2026-01-11T12:30:00Z","user_id":"U108","country":"US","event":"purchase","amount":100}
+{"timestamp":"2026-01-11T13:30:00Z","user_id":"U109","country":"IN","event":"purchase","amount":350}
+
