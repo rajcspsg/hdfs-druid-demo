@@ -52,9 +52,15 @@ ln -sfn /opt/apache-druid-39.0.0 /opt/druid
 # Configure remote Hadoop client
 # --------------------------------
 
-mkdir -p /opt/druid/conf/druid/_common
+# The start script reads config from conf/druid/single-server/<profile>/_common,
+# so apply the settings to every _common directory shipped with Druid.
+mapfile -t COMMON_DIRS < <(find /opt/druid/conf/druid -type d -name _common)
+COMMON_DIRS+=("/opt/druid/conf/druid/_common")
 
-cat >/opt/druid/conf/druid/_common/core-site.xml <<'EOF'
+for dir in "${COMMON_DIRS[@]}"; do
+    mkdir -p "$dir"
+
+    cat >"$dir/core-site.xml" <<'EOF'
 <?xml version="1.0"?>
 <configuration>
   <property>
@@ -64,7 +70,7 @@ cat >/opt/druid/conf/druid/_common/core-site.xml <<'EOF'
 </configuration>
 EOF
 
-cat >/opt/druid/conf/druid/_common/hdfs-site.xml <<'EOF'
+    cat >"$dir/hdfs-site.xml" <<'EOF'
 <?xml version="1.0"?>
 <configuration>
 
@@ -81,29 +87,18 @@ cat >/opt/druid/conf/druid/_common/hdfs-site.xml <<'EOF'
 </configuration>
 EOF
 
-# --------------------------------
-# Enable HDFS extension
-# --------------------------------
+    # Append overrides to the stock file (keeps ZooKeeper/metadata defaults).
+    # For duplicate keys the last definition wins.
+    if [ -f "$dir/common.runtime.properties" ]; then
+        cat >>"$dir/common.runtime.properties" <<'EOF'
 
-cat >/opt/druid/conf/druid/_common/common.runtime.properties <<'EOF'
-
-druid.extensions.directory=extensions
-
-druid.extensions.loadList=[
-  "druid-hdfs-storage"
-]
-
+# ---- Overrides added by provision.sh ----
+druid.host=192.168.56.11
+druid.extensions.loadList=["druid-hdfs-storage", "druid-kafka-indexing-service", "druid-datasketches", "druid-multi-stage-query"]
 druid.ingestion.hdfs.allowedProtocols=["hdfs"]
-
-# Keep Druid deep storage local for this lab
-druid.storage.type=local
-druid.storage.storageDirectory=/opt/druid/var/druid/segments
-
-# Local task logs
-druid.indexer.logs.type=file
-druid.indexer.logs.directory=/opt/druid/var/druid/indexing-logs
-
 EOF
+    fi
+done
 
 # --------------------------------
 # Environment
@@ -119,4 +114,30 @@ EOF
 chown -R vagrant:vagrant /opt/apache-druid-39.0.0
 chown -R vagrant:vagrant /opt/java25
 
-echo "Druid installation complete"
+# --------------------------------
+# Run Druid as a service
+# --------------------------------
+
+cat >/etc/systemd/system/druid.service <<'EOF'
+[Unit]
+Description=Apache Druid (micro-quickstart)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vagrant
+WorkingDirectory=/opt/druid
+Environment=JAVA_HOME=/opt/java25
+Environment=DRUID_JAVA_HOME=/opt/java25
+ExecStart=/opt/druid/bin/start-micro-quickstart
+Restart=on-failure
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now druid.service
+
+echo "Druid installation complete; web console: http://192.168.56.11:8888"
