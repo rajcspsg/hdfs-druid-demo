@@ -125,4 +125,30 @@ if [ ! -f /home/vagrant/hdfs/name/current/VERSION ]; then
         "JAVA_HOME=$JAVA_HOME_PATH /opt/hadoop/bin/hdfs namenode -format -force -nonInteractive"
 fi
 
-echo "Hadoop installation complete"
+# Run HDFS daemons as systemd services (foreground processes)
+for svc in namenode datanode; do
+    cat >/etc/systemd/system/hdfs-$svc.service <<EOF
+[Unit]
+Description=HDFS ${svc}
+After=network-online.target
+Wants=network-online.target
+$( [ "$svc" = datanode ] && echo "After=hdfs-namenode.service" )
+
+[Service]
+User=vagrant
+Environment=JAVA_HOME=$JAVA_HOME_PATH
+Environment=HADOOP_HOME=/opt/hadoop
+Environment=HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
+ExecStart=/opt/hadoop/bin/hdfs $svc
+Restart=on-failure
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+EOF
+done
+
+systemctl daemon-reload
+systemctl enable --now hdfs-namenode.service hdfs-datanode.service
+
+echo "Hadoop installation complete; NameNode UI: http://192.168.56.10:9870"

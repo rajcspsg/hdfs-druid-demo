@@ -1,3 +1,20 @@
+# Workaround: on recent macOS, Vagrant's default port probe
+# (Socket.tcp with connect_timeout) misreports every port as "in use",
+# causing bogus "port collision" errors. Use a plain TCPSocket probe instead.
+require "socket"
+require "timeout"
+require "vagrant/util/is_port_open"
+Vagrant::Util::IsPortOpen.module_eval do
+  def is_port_open?(host, port)
+    Timeout.timeout(1) { TCPSocket.new(host, port).close }
+    true
+  rescue Errno::ECONNREFUSED, Errno::ETIMEDOUT, Errno::EHOSTUNREACH,
+         Errno::ENETUNREACH, Errno::EACCES, Errno::ENOTCONN,
+         Errno::EALREADY, Errno::EINVAL, Timeout::Error
+    false
+  end
+end
+
 Vagrant.configure("2") do |config|
 
   config.vm.box = "bento/ubuntu-24.04"
@@ -15,7 +32,8 @@ Vagrant.configure("2") do |config|
       ip: "192.168.56.10"
 
     hadoop.vm.network "forwarded_port",
-      guest: 9870, host: 9870
+      guest: 9870, host: 9870,
+      auto_correct: true
 
     hadoop.vm.synced_folder "./data",
       "/vagrant-data"
@@ -43,10 +61,12 @@ Vagrant.configure("2") do |config|
       ip: "192.168.56.11"
 
     druid.vm.network "forwarded_port",
-      guest: 8888, host: 8888
+      guest: 8888, host: 8888,
+      auto_correct: true
 
     druid.vm.network "forwarded_port",
-      guest: 8090, host: 8090
+      guest: 8090, host: 8090,
+      auto_correct: true
 
     druid.vm.synced_folder "./druid",
       "/vagrant-druid"

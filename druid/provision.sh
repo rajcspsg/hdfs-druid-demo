@@ -94,7 +94,7 @@ EOF
 
 # ---- Overrides added by provision.sh ----
 druid.host=192.168.56.11
-druid.extensions.loadList=["druid-hdfs-storage", "druid-kafka-indexing-service", "druid-datasketches", "druid-multi-stage-query"]
+druid.extensions.loadList=["druid-hdfs-storage", "druid-kafka-indexing-service", "druid-datasketches"]
 druid.ingestion.hdfs.allowedProtocols=["hdfs"]
 EOF
     fi
@@ -129,6 +129,8 @@ User=vagrant
 WorkingDirectory=/opt/druid
 Environment=JAVA_HOME=/opt/java25
 Environment=DRUID_JAVA_HOME=/opt/java25
+# Druid's HDFS extension requires the NameNode to be reachable at startup
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 60); do (echo > /dev/tcp/192.168.56.10/9000) 2>/dev/null && exit 0; sleep 5; done; exit 1'
 ExecStart=/opt/druid/bin/start-micro-quickstart
 Restart=on-failure
 LimitNOFILE=65536
